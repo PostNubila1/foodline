@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>食物链计算器</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f4f5f7;
+    color: #1f2937;
+    margin: 0;
+    padding: 24px 16px 80px;
+  }
+  .container { max-width: 920px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .subtitle { color: #6b7280; font-size: 13px; margin-bottom: 20px; }
+
+  .panel {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px; flex-wrap: wrap; gap: 8px;
+  }
+  .panel-title { font-weight: 600; font-size: 15px; }
+
+  .animal-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    background: #fafafa;
+  }
+  .animal-card:hover { border-color: #d1d5db; background: #fff; }
+
+  .animal-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .name-input {
+    flex: 1 1 180px; min-width: 100px;
+    font-size: 14px; padding: 8px 12px;
+    border: 1px solid #e5e7eb; border-radius: 8px;
+    background: #fff;
+  }
+  .name-input:focus { outline: none; border-color: #93c5fd; box-shadow: 0 0 0 3px rgba(59,130,246,0.12); }
+  .level-input {
+    width: 72px; font-size: 14px; padding: 8px 10px;
+    border: 1px solid #e5e7eb; border-radius: 8px;
+    background: #fff;
+  }
+  .level-input:focus { outline: none; border-color: #93c5fd; }
+  .level-label { font-size: 12px; color: #6b7280; }
+  .del-btn {
+    background: #fff; border: 1px solid #fecaca; color: #dc2626;
+    border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 13px;
+  }
+  .del-btn:hover { background: #fef2f2; }
+
+  .eats-row { margin-top: 10px; display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
+  .eats-label { font-size: 13px; color: #6b7280; padding-top: 4px; flex-shrink: 0; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: #eef2ff; color: #3730a3;
+    font-size: 12px; padding: 3px 8px; border-radius: 999px;
+  }
+  .chip.passive { background: #f3f4f6; color: #6b7280; }
+  .chip button {
+    background: transparent; border: none; cursor: pointer;
+    color: #6366f1; padding: 0; font-size: 14px; line-height: 1;
+  }
+  .chip button:hover { color: #4338ca; }
+  .add-eats-btn {
+    background: #fff; border: 1px dashed #c7d2fe; color: #4f46e5;
+    border-radius: 999px; padding: 4px 12px; cursor: pointer; font-size: 12px;
+  }
+  .add-eats-btn:hover { background: #eef2ff; }
+
+  .eats-popover {
+    margin-top: 8px;
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 8px;
+    padding: 6px; max-height: 220px; overflow-y: auto;
+  }
+  .eats-option {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 10px; border-radius: 6px; cursor: pointer; font-size: 13px;
+  }
+  .eats-option:hover { background: #f3f4f6; }
+  .eats-option input { cursor: pointer; }
+
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    padding: 8px 16px; border-radius: 8px; cursor: pointer;
+    font-size: 14px; border: 1px solid transparent; font-family: inherit;
+  }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-secondary { background: #fff; color: #374151; border-color: #d1d5db; }
+  .btn-secondary:hover { background: #f9fafb; }
+
+  .result-summary {
+    background: #eef2ff; border: 1px solid #c7d2fe;
+    padding: 12px 16px; border-radius: 10px; font-size: 14px; line-height: 1.7;
+  }
+  .result-summary b { color: #4f46e5; }
+
+  .path-card {
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 10px;
+    padding: 12px 14px; margin-top: 12px;
+  }
+  .path-title { font-size: 13px; color: #6b7280; margin-bottom: 8px; }
+  .path-svg { overflow-x: auto; text-align: center; }
+  .path-svg svg { max-width: 100%; height: auto; }
+
+  .error { background: #fee2e2; color: #991b1b; padding: 10px 14px; border-radius: 8px; font-size: 14px; margin-top: 8px; }
+  .empty { color: #9ca3af; text-align: center; padding: 24px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🦗 食物链计算器</h1>
+  <div class="subtitle">按动物管理，勾选“吃谁”，自动计算食物链条数并绘制连接图</div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">动物列表</div>
+      <div class="actions">
+        <button class="btn btn-secondary" onclick="loadExample()">载入示例</button>
+        <button class="btn btn-secondary" onclick="clearAll()">清空</button>
+        <button class="btn btn-primary" onclick="addNewAnimal()">+ 添加动物</button>
+      </div>
+    </div>
+    <div id="animal-list"></div>
+    <div id="list-empty" class="empty">还没有动物，点击「+ 添加动物」开始</div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">计算结果</div>
+      <button class="btn btn-primary" onclick="calculate()">计算食物链</button>
+    </div>
+    <div id="result"><div class="empty">添加动物后点击「计算食物链」</div></div>
+  </div>
+</div>
+
+<script>
+mermaid.initialize({ startOnLoad: false, theme: 'default' });
+
+let state = {
+  nextId: 1,
+  animals: []  // {id, name, level, eats: [id], _composing}
+};
+let expandedEats = new Set();
+let mermaidSeq = 0;
+
+/* ---------- 数据操作 ---------- */
+function addNewAnimal() {
+  const maxLevel = state.animals.reduce((m, a) => Math.max(m, a.level), 0);
+  state.animals.push({
+    id: 'a' + state.nextId++,
+    name: '',
+    level: maxLevel + 1,
+    eats: []
+  });
+  render();
+  // 自动聚焦新卡片的名字输入框
+  const last = state.animals[state.animals.length - 1];
+  setTimeout(() => {
+    const el = document.querySelector(`[data-focus-key="name-${last.id}"]`);
+    if (el) el.focus();
+  }, 0);
+}
+
+function removeAnimal(id) {
+  state.animals = state.animals.filter(a => a.id !== id);
+  for (const a of state.animals) {
+    a.eats = a.eats.filter(x => x !== id);
+  }
+  expandedEats.delete(id);
+  render();
+}
+
+function loadExample() {
+  state.animals = [];
+  state.nextId = 1;
+  state.animals = [
+    { id: 'a1', name: '玉米', level: 1, eats: [] },
+    { id: 'a2', name: '蝗虫', level: 2, eats: ['a1'] },
+    { id: 'a3', name: '青蛙', level: 3, eats: ['a2'] },
+    { id: 'a4', name: '蛇',   level: 4, eats: ['a3'] },
+    { id: 'a5', name: '人',   level: 5, eats: ['a1', 'a2', 'a3', 'a4'] }
+  ];
+  state.nextId = 6;
+  expandedEats.clear();
+  render();
+  setTimeout(calculate, 50);
+}
+
+function clearAll() {
+  state.animals = [];
+  state.nextId = 1;
+  expandedEats.clear();
+  document.getElementById('result').innerHTML =
+    '<div class="empty">添加动物后点击「计算食物链」</div>';
+  render();
+}
+
+function toggleEatsPanel(id) {
+  if (expandedEats.has(id)) expandedEats.delete(id);
+  else expandedEats.add(id);
+  render();
+}
+
+function toggleEat(fromId, toId) {
+  const a = state.animals.find(x => x.id === fromId);
+  if (!a) return;
+  const idx = a.eats.indexOf(toId);
+  if (idx >= 0) a.eats.splice(idx, 1);
+  else a.eats.push(toId);
+  render();
+}
+
+/* ---------- 渲染 ---------- */
+function render() {
+  const list = document.getElementById('animal-list');
+  const empty = document.getElementById('list-empty');
+
+  // 记录焦点，重建后恢复
+  const activeEl = document.activeElement;
+  const focusKey = activeEl?.dataset?.focusKey;
+  const selStart = activeEl?.selectionStart;
+  const hadFocus = !!focusKey;
+
+  list.innerHTML = '';
+
+  if (state.animals.length === 0) {
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  const byId = {};
+  for (const a of state.animals) byId[a.id] = a;
+
+  // 计算"被谁吃"
+  const eatenBy = {};
+  for (const a of state.animals) {
+    for (const eid of a.eats) {
+      if (!eatenBy[eid]) eatenBy[eid] = [];
+      eatenBy[eid].push(a.id);
+    }
+  }
+
+  for (const a of state.animals) {
+    const card = document.createElement('div');
+    card.className = 'animal-card';
+
+    // ---- 第一行：名字 / 级别 / 删除 ----
+    const row = document.createElement('div');
+    row.className = 'animal-row';
+
+    const nameInput = document.createElement('input');
+    nameInput.className = 'name-input';
+    nameInput.placeholder = '动物名字（如：玉米）';
+    nameInput.value = a.name;
+    nameInput.dataset.focusKey = 'name-' + a.id;
+    // 中文输入法组合期间不重建
+    nameInput.addEventListener('compositionstart', () => { a._composing = true; });
+    nameInput.addEventListener('compositionend', (e) => {
+      a._composing = false;
+      a.name = e.target.value;
+      render();
+    });
+    nameInput.addEventListener('input', (e) => {
+      a.name = e.target.value;
+      if (!a._composing) render();
+    });
+    row.appendChild(nameInput);
+
+    const levelLabel = document.createElement('span');
+    levelLabel.className = 'level-label';
+    levelLabel.textContent = '级别';
+    row.appendChild(levelLabel);
+
+    const levelInput = document.createElement('input');
+    levelInput.className = 'level-input';
+    levelInput.type = 'number';
+    levelInput.min = '0';
+    levelInput.value = a.level;
+    levelInput.dataset.focusKey = 'level-' + a.id;
+    levelInput.addEventListener('input', (e) => {
+      const v = parseInt(e.target.value, 10);
+      a.level = Number.isNaN(v) ? 0 : v;
+    });
+    row.appendChild(levelInput);
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'del-btn';
+    delBtn.textContent = '删除';
+    delBtn.onclick = () => removeAnimal(a.id);
+    row.appendChild(delBtn);
+
+    card.appendChild(row);
+
+    // ---- 第二行：吃谁 ----
+    const eatsRow = document.createElement('div');
+    eatsRow.className = 'eats-row';
+    const eatsLabel = document.createElement('span');
+    eatsLabel.className = 'eats-label';
+    eatsLabel.textContent = '吃谁：';
+    eatsRow.appendChild(eatsLabel);
+
+    const chips = document.createElement('div');
+    chips.className = 'chips';
+    if (a.eats.length === 0) {
+      const none = document.createElement('span');
+      none.style.cssText = 'color:#9ca3af;font-size:12px;padding-top:4px;';
+      none.textContent = '（不吃其他动物）';
+      chips.appendChild(none);
+    } else {
+      for (const eid of a.eats) {
+        const target = byId[eid];
+        if (!target) continue;
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        chip.textContent = target.name || '(未命名)';
+        const x = document.createElement('button');
+        x.textContent = '×';
+        x.title = '移除';
+        x.onclick = () => toggleEat(a.id, eid);
+        chip.appendChild(x);
+        chips.appendChild(chip);
+      }
+    }
+    eatsRow.appendChild(chips);
+
+    const addEatsBtn = document.createElement('button');
+    addEatsBtn.className = 'add-eats-btn';
+    addEatsBtn.textContent = expandedEats.has(a.id) ? '收起 ▲' : '＋ 选择';
+    addEatsBtn.onclick = () => toggleEatsPanel(a.id);
+    eatsRow.appendChild(addEatsBtn);
+
+    card.appendChild(eatsRow);
+
+    // ---- 第三行：被谁吃（只读）----
+    const eatenRow = document.createElement('div');
+    eatenRow.className = 'eats-row';
+    const eatenLabel = document.createElement('span');
+    eatenLabel.className = 'eats-label';
+    eatenLabel.textContent = '被谁吃：';
+    eatenRow.appendChild(eatenLabel);
+
+    const eatenChips = document.createElement('div');
+    eatenChips.className = 'chips';
+    const killers = eatenBy[a.id] || [];
+    if (killers.length === 0) {
+      const none = document.createElement('span');
+      none.style.cssText = 'color:#9ca3af;font-size:12px;padding-top:4px;';
+      none.textContent = '（没有动物吃它）';
+      eatenChips.appendChild(none);
+    } else {
+      for (const kid of killers) {
+        const k = byId[kid];
+        if (!k) continue;
+        const chip = document.createElement('span');
+        chip.className = 'chip passive';
+        chip.textContent = k.name || '(未命名)';
+        eatenChips.appendChild(chip);
+      }
+    }
+    eatenRow.appendChild(eatenChips);
+    card.appendChild(eatenRow);
+
+    // ---- 展开的"吃谁"选择面板 ----
+    if (expandedEats.has(a.id)) {
+      const pop = document.createElement('div');
+      pop.className = 'eats-popover';
+      const others = state.animals.filter(x => x.id !== a.id);
+      if (others.length === 0) {
+        const none = document.createElement('div');
+        none.className = 'empty';
+        none.style.padding = '8px';
+        none.textContent = '还没有其他动物可选';
+        pop.appendChild(none);
+      } else {
+        for (const o of others) {
+          const opt = document.createElement('label');
+          opt.className = 'eats-option';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = a.eats.includes(o.id);
+          cb.onchange = () => toggleEat(a.id, o.id);
+          opt.appendChild(cb);
+          const span = document.createElement('span');
+          span.textContent = (o.name || '(未命名)') + `（L${o.level}）`;
+          opt.appendChild(span);
+          pop.appendChild(opt);
+        }
+      }
+      card.appendChild(pop);
+    }
+
+    list.appendChild(card);
+  }
+
+  // 恢复焦点
+  if (hadFocus) {
+    const el = document.querySelector(`[data-focus-key="${focusKey}"]`);
+    if (el) {
+      el.focus();
+      if (selStart != null && el.setSelectionRange) {
+        try { el.setSelectionRange(selStart, selStart); } catch (e) {}
+      }
+    }
+  }
+}
+
+/* ---------- 计算 ---------- */
+function buildGraph() {
+  const nodes = {};
+  const nameById = {};
+  for (const a of state.animals) {
+    const name = (a.name || '').trim();
+    if (!name) throw new Error('有动物名字为空，请填写');
+    if (name in nodes) throw new Error('名字重复：' + name);
+    nodes[name] = a.level;
+    nameById[a.id] = name;
+  }
+  const edges = [];
+  for (const a of state.animals) {
+    for (const eid of a.eats) {
+      edges.push([nameById[eid], nameById[a.id]]);  // 被捕食者 -> 捕食者
+    }
+  }
+  return { nodes, edges };
+}
+
+function compute(nodes, edges) {
+  const adj = {}, indeg = {}, outdeg = {};
+  for (const n in nodes) { adj[n] = []; indeg[n] = 0; outdeg[n] = 0; }
+  for (const [u, v] of edges) { adj[u].push(v); indeg[v]++; outdeg[u]++; }
+
+  const producers = Object.keys(nodes).filter(n => indeg[n] === 0);
+  const tops = Object.keys(nodes).filter(n => outdeg[n] === 0);
+
+  const q = [...producers];
+  const topo = [];
+  const ic = { ...indeg };
+  while (q.length) {
+    const u = q.shift();
+    topo.push(u);
+    for (const v of adj[u]) if (--ic[v] === 0) q.push(v);
+  }
+  if (topo.length !== Object.keys(nodes).length) {
+    throw new Error('存在循环捕食，无法作为食物网计算');
+  }
+
+  const dp = {};
+  for (const n in nodes) dp[n] = 0;
+  for (const p of producers) dp[p] = 1;
+  for (const u of topo) for (const v of adj[u]) dp[v] += dp[u];
+
+  const total = tops.reduce((s, t) => s + dp[t], 0);
+  return { adj, producers, tops, dp, total };
+}
+
+function enumPaths(adj, producers, tops, limit = 200) {
+  const topSet = new Set(tops);
+  const paths = [];
+  let truncated = false;
+  function dfs(u, path) {
+    if (truncated) return;
+    if (topSet.has(u)) {
+      paths.push(path.slice());
+      if (paths.length >= limit) { truncated = true; return; }
+    }
+    for (const v of adj[u]) {
+      path.push(v);
+      dfs(v, path);
+      path.pop();
+      if (truncated) return;
+    }
+  }
+  for (const p of producers) {
+    dfs(p, [p]);
+    if (truncated) break;
+  }
+  return { paths, truncated };
+}
+
+function toMermaid(path) {
+  const ids = path.map((_, i) => 'n' + i);
+  const lines = ['graph LR'];
+  path.forEach((name, i) => {
+    const label = String(name).replace(/"/g, '#quot;');
+    lines.push(`  ${ids[i]}["${label}"]`);
+  });
+  for (let i = 0; i < path.length - 1; i++) {
+    lines.push(`  ${ids[i]} --> ${ids[i + 1]}`);
+  }
+  return lines.join('\n');
+}
+
+async function renderMermaid(container, code) {
+  const id = 'mmd_' + (++mermaidSeq);
+  try {
+    const { svg } = await mermaid.render(id, code);
+    container.innerHTML = svg;
+  } catch (e) {
+    container.innerHTML = '<div class="error">图渲染失败</div>';
+  }
+}
+
+async function calculate() {
+  const result = document.getElementById('result');
+  result.innerHTML = '';
+
+  let nodes, edges, calc, paths, truncated;
+  try {
+    ({ nodes, edges } = buildGraph());
+    if (Object.keys(nodes).length === 0) throw new Error('还没有动物');
+    calc = compute(nodes, edges);
+    ({ paths, truncated } = enumPaths(calc.adj, calc.producers, calc.tops, 200));
+  } catch (e) {
+    const div = document.createElement('div');
+    div.className = 'error';
+    div.textContent = '⚠ ' + e.message;
+    result.appendChild(div);
+    return;
+  }
+
+  const sum = document.createElement('div');
+  sum.className = 'result-summary';
+  sum.innerHTML =
+    `动物数：<b>${Object.keys(nodes).length}</b> · ` +
+    `捕食边数：<b>${edges.length}</b> · ` +
+    `生产者：${calc.producers.join('、') || '—'} · ` +
+    `顶级消费者：${calc.tops.join('、') || '—'}<br>` +
+    `食物链条数：<b style="font-size:18px;">${calc.total}</b>` +
+    (truncated
+      ? ` <span style="color:#6b7280;font-size:12px;">（路径过多，仅显示前 ${paths.length} 条图）</span>`
+      : '');
+  result.appendChild(sum);
+
+  if (paths.length === 0) {
+    const w = document.createElement('div');
+    w.className = 'empty';
+    w.textContent = '没有从生产者到顶级消费者的完整路径';
+    result.appendChild(w);
+    return;
+  }
+
+  for (let i = 0; i < paths.length; i++) {
+    const p = paths[i];
+    const card = document.createElement('div');
+    card.className = 'path-card';
+    const title = document.createElement('div');
+    title.className = 'path-title';
+    title.textContent = `路径 ${i + 1}：${p.join(' → ')}`;
+    card.appendChild(title);
+    const svgWrap = document.createElement('div');
+    svgWrap.className = 'path-svg';
+    svgWrap.textContent = '渲染中…';
+    card.appendChild(svgWrap);
+    result.appendChild(card);
+    await renderMermaid(svgWrap, toMermaid(p));
+  }
+}
+
+/* ---------- 初始化 ---------- */
+render();
+</script>
+</body>
+</html>
